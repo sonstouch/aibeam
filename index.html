@@ -23,7 +23,7 @@ body {
   color:var(--white);
   overflow-x:hidden;
 }
-
+ 
 /* 배경 */
 body::before {
   content:'';
@@ -33,7 +33,7 @@ body::before {
     radial-gradient(ellipse at 85% 85%, rgba(108,58,237,0.07) 0%, transparent 50%);
   pointer-events:none; z-index:0;
 }
-
+ 
 /* NAV */
 nav {
   position:fixed; top:0; left:0; right:0; z-index:100;
@@ -57,7 +57,7 @@ nav {
   transition:all 0.3s;
 }
 .nav-cta-btn:hover { background:#fff; transform:translateY(-2px); }
-
+ 
 /* HERO */
 .hero {
   position:relative; min-height:100vh;
@@ -118,7 +118,7 @@ nav {
   display:block; margin-top:16px;
   font-size:13px; color:var(--gray);
 }
-
+ 
 /* 공통 섹션 */
 section { position:relative; z-index:1; padding:100px 24px; }
 .container { max-width:960px; margin:0 auto; }
@@ -136,7 +136,7 @@ section { position:relative; z-index:1; padding:100px 24px; }
   font-size:16px; color:var(--muted);
   line-height:1.8; word-break:keep-all;
 }
-
+ 
 /* WHAT 섹션 */
 .what-grid {
   display:grid;
@@ -164,7 +164,7 @@ section { position:relative; z-index:1; padding:100px 24px; }
   margin-bottom:10px; color:var(--white);
 }
 .what-card p { font-size:14px; color:var(--gray); line-height:1.7; }
-
+ 
 /* FOR WHO */
 .for-section {
   background:rgba(255,255,255,0.015);
@@ -196,7 +196,7 @@ section { position:relative; z-index:1; padding:100px 24px; }
   font-size:15px; color:#ccddef;
   line-height:1.65; word-break:keep-all;
 }
-
+ 
 /* INSTRUCTOR */
 .instructor-wrap {
   display:grid;
@@ -249,7 +249,7 @@ section { position:relative; z-index:1; padding:100px 24px; }
   font-weight:500; line-height:1.7;
   word-break:keep-all;
 }
-
+ 
 /* CTA */
 .cta-section { text-align:center; padding:120px 24px; }
 .cta-box {
@@ -293,7 +293,7 @@ section { position:relative; z-index:1; padding:100px 24px; }
   margin-top:18px; font-size:13px;
   color:var(--gray); position:relative;
 }
-
+ 
 /* FOOTER */
 footer {
   border-top:1px solid rgba(255,255,255,0.05);
@@ -310,13 +310,13 @@ footer {
 </style>
 </head>
 <body>
-
+ 
 <!-- NAV -->
 <nav>
   <div class="nav-logo">AI<span>빔</span></div>
   <a href="http://pf.kakao.com/_ZxnjxjX" class="nav-cta-btn">카카오 채널 추가</a>
 </nav>
-
+ 
 <!-- HERO -->
 <section class="hero">
   <div class="hero-glow"></div>
@@ -331,13 +331,44 @@ footer {
       콘텐츠 기획부터 제작까지,<br>
       <strong>AI빔</strong>이 처음부터 끝까지 함께합니다.
     </p>
-    <a href="http://pf.kakao.com/_ZxnjxjX" class="hero-btn">
-      💬 강의 소식 받기
-    </a>
-    <span class="hero-note">카카오톡 채널 친구추가 · 무료</span>
+    <div style="display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin-bottom:16px;">
+      <a href="http://pf.kakao.com/_ZxnjxjX" class="hero-btn" style="font-size:15px; padding:16px 32px;">
+        📣 카카오 채널 추가
+      </a>
+      <a href="https://open.kakao.com/o/gjCJP1xi" style="
+        display:inline-flex; align-items:center; gap:10px;
+        background:rgba(254,229,0,0.12); color:#FEE500;
+        border:2px solid rgba(254,229,0,0.4);
+        font-weight:700; font-size:15px;
+        padding:16px 32px; border-radius:50px;
+        text-decoration:none; transition:all 0.3s;
+      ">
+        💬 오픈채팅방 입장
+      </a>
+    </div>
+    <span class="hero-note">강의 소식 · 결과물 공유 · 무료</span>
+  </div>
+ 
+  <!-- 스크롤 유도 화살표 -->
+  <div style="
+    position:absolute; bottom:36px; left:50%; transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    animation:bounceDown 2s ease-in-out infinite; z-index:2;
+  ">
+    <span style="font-size:12px; color:var(--gray); letter-spacing:2px;">SCROLL</span>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M4 7L10 13L16 7" stroke="#00c8ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
   </div>
 </section>
-
+ 
+<style>
+@keyframes bounceDown {
+  0%, 100% { transform:translateX(-50%) translateY(0); opacity:0.6; }
+  50% { transform:translateX(-50%) translateY(8px); opacity:1; }
+}
+</style>
+ 
 <!-- WHAT -->
 <section>
   <div class="container">
@@ -368,7 +399,7 @@ footer {
     </div>
   </div>
 </section>
-
+ 
 <!-- FOR WHO -->
 <section class="for-section">
   <div class="container">
@@ -403,7 +434,7 @@ footer {
     </div>
   </div>
 </section>
-
+ 
 <!-- INSTRUCTOR -->
 <section>
   <div class="container">
@@ -423,7 +454,7 @@ footer {
           <span class="badge">디지털 콘텐츠 운영</span>
         </div>
         <p class="inst-desc">
-          배송 일을 하면서 틈틈이 AI를 공부하고 연구했습니다.<br>
+          마트에서 일하면서 틈틈이 AI를 공부하고 연구했습니다.<br>
           그 결과물이 바로 직접 만든 아이 영상들이에요.
         </p>
         <div class="inst-quote">
@@ -438,7 +469,7 @@ footer {
     </div>
   </div>
 </section>
-
+ 
 <!-- CTA -->
 <section class="cta-section">
   <div class="cta-box">
@@ -451,15 +482,30 @@ footer {
       💬 카카오톡 채널 친구추가
     </a>
     <p class="cta-note">무료로 추가하고 강의 소식을 받아보세요</p>
+    <div style="margin-top:32px; padding-top:32px; border-top:1px solid rgba(255,255,255,0.08);">
+      <p style="font-size:15px; color:#ccddef; margin-bottom:16px; word-break:keep-all;">
+        🎨 수강생 커뮤니티 — AI로 만든 결과물을 함께 공유해요
+      </p>
+      <a href="https://open.kakao.com/o/gjCJP1xi" style="
+        display:inline-flex; align-items:center; gap:10px;
+        background:rgba(254,229,0,0.12); color:#FEE500;
+        border:1px solid rgba(254,229,0,0.3);
+        font-weight:700; font-size:15px;
+        padding:14px 36px; border-radius:50px;
+        text-decoration:none; transition:all 0.3s;
+      ">
+        💬 AI빔 오픈채팅방 입장
+      </a>
+    </div>
   </div>
 </section>
-
+ 
 <!-- FOOTER -->
 <footer>
   <div class="footer-logo">AI<span>빔</span> STUDIO</div>
   <p>AI빔 · @aibeam · 문의: 카카오톡 채널 채팅</p>
   <p style="margin-top:6px;">© 2026 AI빔. All rights reserved.</p>
 </footer>
-
+ 
 </body>
 </html>
