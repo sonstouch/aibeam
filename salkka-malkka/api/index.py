@@ -466,7 +466,7 @@ def fetch_dynamic_universe():
                     seen.add(code)
                     dyn_codes.append(code)
 
-    merged = list(dict.fromkeys(dyn_codes[:22] + POOL))[:42]
+    merged = list(dict.fromkeys(dyn_codes[:16] + POOL))[:28]
     cache_put(cache_key, merged)
     return merged
 
@@ -1220,6 +1220,87 @@ def build_card(code, quote=None, chart=None, integration=None, news=None, rank_t
         for n in own_news
     ]
 
+    def _make_horizon(h_key):
+        if h_key == breath:
+            hb, hs, hst = int(buy), int(sell), int(stop)
+        elif h_key == "today":
+            if tone == "red":
+                hb = snap(max(low3m * 1.02, price - 1.5 * atr_won), "down")
+            elif buy_wall and price * 0.96 <= buy_wall < price * 0.996:
+                hb = snap(buy_wall + tick_size(buy_wall), "up")
+            else:
+                cand_b = price - 0.35 * atr_won
+                if cand_b < low3d:
+                    cand_b = max(low3d * 0.998, min(low3d, price * 0.99))
+                hb = snap(cand_b, "down")
+            if hb >= price:
+                hb = snap(price - max(tick_size(price), price * 0.004), "down")
+            if hb <= 0:
+                hb = snap(price, "down")
+            peak_cap = price * (1 + max(0.018, min(0.055, (bt["avg_peak_pct"] * 0.7) / 100)))
+            atr_cap = price + max(atr_won * 0.95, price * 0.022)
+            sc = min(peak_cap, atr_cap)
+            if high5d > price * 1.015:
+                sc = min(sc, high5d * 0.995)
+            if sell_wall and hb * 1.018 <= sell_wall <= sc * 1.015:
+                sc = sell_wall - tick_size(sell_wall)
+            if sc <= hb * 1.012:
+                sc = hb * 1.022
+            hs = snap(sc, "up")
+            if buy_wall and buy_wall <= hb:
+                sb = min(buy_wall - tick_size(buy_wall), hb * 0.98)
+            else:
+                sb = min(low3d * 0.99, hb * 0.978)
+            hst = snap(sb, "down")
+            if hst >= hb:
+                hst = snap(hb * 0.975, "down")
+        elif h_key == "days":
+            hb = snap(max(low3m * 1.015, min(price * 0.992, price - 0.55 * atr_won)), "down")
+            if hb <= 0:
+                hb = snap(price * 0.985, "down")
+            sc = price + max(1.45 * atr_won, price * 0.032)
+            if high10 > price * 1.025:
+                sc = min(sc, high10 * 0.995)
+            if sell_wall and hb * 1.024 <= sell_wall <= sc * 1.02:
+                sc = sell_wall - tick_size(sell_wall)
+            if sc <= hb * 1.025:
+                sc = hb * 1.032
+            hs = snap(sc, "up")
+            hst = snap(min(low3d * 0.985, hb * 0.968), "down")
+            if hst >= hb:
+                hst = snap(hb * 0.965, "down")
+        else:  # week
+            hb = snap(max(low3m * 1.01, min(price * 0.985, price - 0.95 * atr_won)), "down")
+            if hb <= 0:
+                hb = snap(price * 0.975, "down")
+            high20 = max((r["high"] for r in chart[-20:]), default=high10)
+            sc = price + max(2.3 * atr_won, price * 0.052)
+            if high20 > price * 1.04:
+                sc = min(sc, high20 * 0.995)
+            if sc <= hb * 1.045:
+                sc = hb * 1.055
+            hs = snap(sc, "up")
+            hst = snap(min(low3d * 0.972, hb * 0.95), "down")
+            if hst >= hb:
+                hst = snap(hb * 0.945, "down")
+        g_pct = round((hs - hb) / hb * 100, 1) if hb else 0.0
+        r_pct = round((hb - hst) / hb * 100, 1) if hb else 0.0
+        rr_val = round((hs - hb) / max(hb - hst, 1), 1)
+        return {
+            "buy": int(hb),
+            "target": int(hs),
+            "stop": int(hst),
+            "gainPct": g_pct,
+            "riskPct": r_pct,
+            "rr": rr_val,
+        }
+
+    horizons_map = {
+        "today": _make_horizon("today"),
+        "days": _make_horizon("days"),
+        "week": _make_horizon("week"),
+    }
+
     return {
         "code": code,
         "name": name,
@@ -1232,6 +1313,8 @@ def build_card(code, quote=None, chart=None, integration=None, news=None, rank_t
         "tag": tag,
         "recommended": tone == "green",
         "modes": modes,
+        "defaultHorizon": breath if breath in ("today", "days", "week") else "days",
+        "horizons": horizons_map,
         "shortOrder": short,
         "verdictTitle": verdict_title,
         "verdictDesc": verdict_desc,
@@ -1342,7 +1425,7 @@ def build_load():
     def chart_job(code):
         return code, fetch_chart(code)
 
-    with ThreadPoolExecutor(max_workers=12) as ex:
+    with ThreadPoolExecutor(max_workers=18) as ex:
         for code, rows in ex.map(chart_job, universe):
             charts[code] = rows
 
@@ -1438,18 +1521,23 @@ def build_load():
 
 @app.get("/api/load")
 def load():
-    cached, age = cache_get("load_v4")
+    def _resp(payload, ttl=60):
+        r = jsonify(**payload)
+        r.headers["Cache-Control"] = f"public, s-maxage={ttl}, stale-while-revalidate=240"
+        return r
+
+    cached, age = cache_get("load_v5")
     if cached and age is not None and age < CACHE_TTL:
-        return jsonify(**cached)
+        return _resp(cached)
     try:
         fresh = build_load()
         if fresh.get("stocks"):
-            cache_put("load_v4", fresh)
-            return jsonify(**fresh)
+            cache_put("load_v5", fresh)
+            return _resp(fresh)
     except Exception as exc:  # 네트워크 장애 등 — 있던 자료라도 돌려준다
         app.logger.warning("load build failed: %s", exc)
     if cached:
-        return jsonify(**cached)
+        return _resp(cached, ttl=15)
     return jsonify(stocks=[], meta={"session": "unknown", "sessionLabel": "시세를 불러오지 못했어요", "asOf": "", "universe": 0, "source": "네이버 금융"})
 
 

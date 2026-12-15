@@ -296,6 +296,37 @@
     background: var(--surface-2); font-size: 13px;
   }
 
+  /* 호흡 선택 바 (미보유 상세 + 내 관심 카드) */
+  .horizon-bar {
+    display: flex; gap: 6px; margin-bottom: 8px;
+  }
+  .horizon-btn {
+    flex: 1; padding: 8px 4px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text-sub); font-size: 12.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit; text-align: center;
+  }
+  .horizon-btn.active {
+    background: var(--text); color: #ffffff; border-color: var(--text);
+  }
+  .horizon-date-line {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--text-sub); margin-bottom: 10px; padding: 0 2px;
+  }
+  .horizon-date-line strong { color: var(--text); font-weight: 700; }
+  .card-horizon-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  .card-h-pills { display: flex; gap: 4px; }
+  .h-chip {
+    padding: 4px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text-sub);
+    cursor: pointer; font-family: inherit;
+  }
+  .h-chip.active { background: var(--text); color: #ffffff; border-color: var(--text); }
+  .card-h-date { font-size: 11px; color: var(--text-sub); font-weight: 600; white-space: nowrap; }
+
   .bottom-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     background: var(--surface); border-top: 1px solid var(--border);
@@ -473,12 +504,57 @@ function showToast(msg) {
   window._tTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
 }
 
+function getWatchPlan(code) {
+  const v = localStorage.getItem("plan_" + code);
+  return (v === "today" || v === "days" || v === "week") ? v : null;
+}
+function setWatchPlan(code, h) {
+  if (h === "today" || h === "days" || h === "week") {
+    localStorage.setItem("plan_" + code, h);
+  }
+}
+const detailHorizonMap = {};
+function addBusinessDaysKst(days) {
+  const now = new Date();
+  const kst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60000);
+  let left = days;
+  while (left > 0) {
+    kst.setDate(kst.getDate() + 1);
+    const dw = kst.getDay();
+    if (dw !== 0 && dw !== 6) left -= 1;
+  }
+  const wNames = ["일", "월", "화", "수", "목", "금", "토"];
+  return `${kst.getMonth() + 1}/${kst.getDate()}(${wNames[kst.getDay()]})`;
+}
+function formatHorizonWindow(hKey) {
+  if (hKey === "today") return `오늘(${addBusinessDaysKst(0)}) 장중`;
+  if (hKey === "days") return `~${addBusinessDaysKst(3)} · 2~3영업일`;
+  return `~${addBusinessDaysKst(5)} · 약 5영업일`;
+}
+function getEffectiveHorizon(s, isDetail) {
+  if (isDetail && detailHorizonMap[s.code]) return detailHorizonMap[s.code];
+  const saved = getWatchPlan(s.code);
+  if (currentGroup === "watch" || isDetail) {
+    return saved || s.defaultHorizon || "days";
+  }
+  if (currentMode === "today" || currentMode === "days" || currentMode === "week") return currentMode;
+  return saved || s.defaultHorizon || "days";
+}
+function getHorizonChart(s, hKey) {
+  if (s.horizons && s.horizons[hKey]) {
+    const p = s.horizons[hKey];
+    return { buy: p.buy, sell: p.target, stop: p.stop };
+  }
+  return s.chart;
+}
+
 /* ---------------- 데이터 받기 ---------------- */
 function applyData(d) {
   if (!d || !Array.isArray(d.stocks) || !d.stocks.length) return false;
   const json = JSON.stringify(d);
   const changed = json !== lastDataJson;
   lastDataJson = json;
+  try { localStorage.setItem("sr_last_data", json); } catch (e) {}
   STOCKS = d.stocks;
   META = d.meta || {};
   dataState = "ready";
@@ -489,10 +565,11 @@ function applyData(d) {
 
 async function loadData() {
   try {
-    const res = await fetch("api/load", { cache: "no-store" });
+    const res = await fetch("api/load");
     if (!res.ok) throw new Error("bad status");
     const d = await res.json();
     applyData(d);
+    if (livePill) livePill.textContent = "실시간 연동";
     renderList();
     if (detailView.classList.contains("open") && currentCode) openDetail(currentCode);
     return true;
@@ -504,7 +581,7 @@ async function loadData() {
 
 async function refreshIfStale() {
   try {
-    const res = await fetch("api/load", { cache: "no-store" });
+    const res = await fetch("api/load");
     const d = await res.json();
     const changed = applyData(d);
     if (changed) {
@@ -636,6 +713,8 @@ function priceBoxesHtml(c) {
 
 function cardHtml(s) {
   const h = getHolding(s.code);
+  const hKey = getEffectiveHorizon(s, false);
+  const chartView = getHorizonChart(s, hKey);
   let holdLine = "";
   if (h) {
     const adv = calcHoldAdvice(s, h);
@@ -644,6 +723,16 @@ function cardHtml(s) {
       <span class="mono" style="float:right; color:${adv.pnl >= 0 ? "var(--up)" : "var(--down)"}">${adv.pctStr}</span>
     </div>`;
   }
+  const watchHorizonRow = (currentGroup === "watch" && !h)
+    ? `<div class="card-horizon-row" data-hrow="${s.code}">
+        <div class="card-h-pills">
+          <button class="h-chip ${hKey === "today" ? "active" : ""}" data-hcode="${s.code}" data-hval="today">오늘</button>
+          <button class="h-chip ${hKey === "days" ? "active" : ""}" data-hcode="${s.code}" data-hval="days">며칠</button>
+          <button class="h-chip ${hKey === "week" ? "active" : ""}" data-hcode="${s.code}" data-hval="week">일주일</button>
+        </div>
+        <div class="card-h-date">${formatHorizonWindow(hKey)}</div>
+      </div>`
+    : "";
   const badgeLabel = VERDICT_BADGE[s.tone] || "관망";
   return `
   <div class="situation-card" data-code="${s.code}">
@@ -663,7 +752,8 @@ function cardHtml(s) {
         <button class="mini-star ${isWatched(s.code) ? "saved" : ""}" data-star="${s.code}">${isWatched(s.code) ? "★" : "☆"}</button>
       </div>
     </div>
-    ${priceBoxesHtml(s.chart)}
+    ${priceBoxesHtml(chartView)}
+    ${watchHorizonRow}
     ${holdLine}
   </div>`;
 }
@@ -767,6 +857,17 @@ function renderList() {
     });
   });
 
+  cardList.querySelectorAll(".h-chip").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const c = btn.dataset.hcode;
+      const hv = btn.dataset.hval;
+      setWatchPlan(c, hv);
+      detailHorizonMap[c] = hv;
+      renderList();
+    });
+  });
+
   cardList.querySelectorAll(".situation-card").forEach(el => {
     el.addEventListener("click", () => openDetail(el.dataset.code));
   });
@@ -777,6 +878,8 @@ function openDetail(code) {
   const s = STOCKS.find(x => x.code === code);
   if (!s) return;
   currentCode = code;
+  const detailHKey = getEffectiveHorizon(s, true);
+  const detailChart = getHorizonChart(s, detailHKey);
   try {
     localStorage.setItem("last_viewed_summary", `${s.name}(${s.code}) | 현재 ${s.price} (${s.chg}) | 매수 ${s.chart.buy.toLocaleString()} · 목표 ${s.chart.sell.toLocaleString()} · 손절 ${s.chart.stop.toLocaleString()}`);
   } catch (e) {}
@@ -869,7 +972,18 @@ function openDetail(code) {
     </div>` : ""}
 
     <div class="plan-card">
-      ${priceBoxesHtml(s.chart)}
+      ${!h ? `
+        <div class="horizon-bar" id="detailHorizonBar">
+          <button class="horizon-btn ${detailHKey === "today" ? "active" : ""}" data-dh="today">⚡ 오늘 승부</button>
+          <button class="horizon-btn ${detailHKey === "days" ? "active" : ""}" data-dh="days">📆 며칠 단타</button>
+          <button class="horizon-btn ${detailHKey === "week" ? "active" : ""}" data-dh="week">🗓️ 일주일</button>
+        </div>
+        <div class="horizon-date-line">
+          <span>목표 기간</span>
+          <strong>${formatHorizonWindow(detailHKey)}</strong>
+        </div>
+      ` : ""}
+      ${priceBoxesHtml(detailChart)}
       <details class="p-why-toggle">
         <summary>가격 기준 보기</summary>
         <div class="p-why-list">
@@ -954,6 +1068,18 @@ function openDetail(code) {
       history.pushState({ view: "detail", code, group: currentGroup, mode: currentMode }, "", "#detail-" + code);
     }
   } catch (e) {}
+
+  const dhBar = document.getElementById("detailHorizonBar");
+  if (dhBar) {
+    dhBar.querySelectorAll(".horizon-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const hv = btn.dataset.dh;
+        detailHorizonMap[code] = hv;
+        if (isWatched(code)) setWatchPlan(code, hv);
+        openDetail(code);
+      });
+    });
+  }
 
   document.getElementById("saveHoldBtn").addEventListener("click", () => {
     const p = Number(document.getElementById("holdPrice").value);
@@ -1125,14 +1251,26 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------------- 시작 ---------------- */
 try {
-  if (!history.state) history.replaceState({ view: "list", group: "pick", mode: "any" }, "", "#pick");
+  if (!history.state) history.replaceState({ view: "list", group: "pick" }, "", "#pick");
 } catch (e) {}
 if (window.initialData && Array.isArray(window.initialData.stocks) && window.initialData.stocks.length) {
   applyData(window.initialData);
   renderList();
   refreshIfStale();
 } else {
-  renderList();
+  let hadCache = false;
+  try {
+    const raw = localStorage.getItem("sr_last_data");
+    if (raw) {
+      const cached = JSON.parse(raw);
+      if (applyData(cached)) {
+        hadCache = true;
+        if (livePill) livePill.textContent = "시세 맞추는 중...";
+        renderList();
+      }
+    }
+  } catch (e) {}
+  if (!hadCache) renderList();
   loadData();
 }
 
