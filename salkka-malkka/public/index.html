@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f9">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<title>살까 말까</title>
+<style>
+  :root {
+    --bg: #f4f5f9;
+    --surface: #ffffff;
+    --surface-2: #f1f4f9;
+    --text: #18181b;
+    --text-sub: #64748b;
+    --border: #e7ebf3;
+    --accent: #dbeafe;
+    --accent-text: #1d4ed8;
+    --up: #e11d48;
+    --down: #2563eb;
+    --red: #dc2626;
+    --red-bg: #fff1f2;
+    --red-bd: #fecdd3;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-bd: #fde68a;
+    --green: #059669;
+    --green-bg: #ecfdf5;
+    --green-bd: #bbf7d0;
+    --toss: #dbeafe;
+    --toss-text: #1d4ed8;
+    --kiwoom: #ede9fe;
+    --kiwoom-text: #6d28d9;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    line-height: 1.5; overflow-x: hidden;
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .app {
+    max-width: 720px; margin: 0 auto; min-height: 100vh;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg); padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .brand-title { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin: 0; }
+  .proto-pill {
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: var(--surface); color: var(--text-sub); border: 1px solid var(--border);
+  }
+
+  /* 1st level: Pill group tabs */
+  .list-tabs {
+    display: flex; gap: 7px; margin-top: 12px; overflow-x: auto; scrollbar-width: none;
+  }
+  .list-tabs::-webkit-scrollbar { display: none; }
+  .list-tab {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--text-sub);
+    padding: 9px 15px; border-radius: 999px; font-size: 14px; font-weight: 800; cursor: pointer;
+    text-align: center; white-space: nowrap;
+  }
+  .list-tab.active {
+    background: var(--accent); color: var(--accent-text); border-color: #bfdbfe;
+  }
+
+  .search-wrap { margin-top: 10px; position: relative; }
+  .search-input {
+    width: 100%; padding: 11px 14px 11px 38px;
+    border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 15px; outline: none;
+  }
+  .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--text-sub); pointer-events: none;
+  }
+
+  /* 2nd level: Horizon chips */
+  .tabs {
+    display: flex; gap: 6px; margin-top: 9px; align-items: center;
+    overflow-x: auto; scrollbar-width: none; min-width: 0;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-sub); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .tab-btn.active { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+  .tab-btn.tiny { font-size: 12px; padding: 5px 10px; opacity: 0.9; margin-left: auto; }
+  .tab-count { font-size: 11.5px; font-weight: 800; opacity: 0.8; margin-left: 2px; }
+  .tf-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .tf-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-sub); border-radius: 9px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .tf-btn.active { background: var(--accent); color: var(--accent-text); border-color: #bfdbfe; }
+
+  .content { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+
+  .situation-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 18px 16px; box-shadow: var(--shadow);
+    cursor: pointer; transition: transform 0.12s ease;
+  }
+  .situation-card:active { transform: scale(0.985); }
+
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .circle-badge {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13.5px; font-weight: 900; letter-spacing: -0.02em;
+  }
+  .cb-green { background: #dcfce7; color: #15803d; }
+  .cb-amber { background: #fef3c7; color: #b45309; }
+  .cb-red { background: #ffe4e6; color: #be123c; }
+  .card-title-wrap { min-width: 0; }
+  .sit-name { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sit-sub { font-size: 12px; color: var(--text-sub); font-weight: 600; margin-top: 1px; }
+  .card-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .price-col { text-align: right; }
+  .sit-price { font-size: 19px; font-weight: 900; letter-spacing: -0.02em; }
+  .sit-chg { font-size: 13.5px; font-weight: 800; margin-top: 1px; }
+  .chg-up { color: var(--up); }
+  .chg-down { color: var(--down); }
+
+  .sit-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sit-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .verdict-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 13px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+  }
+  .vp-green { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+  .vp-amber { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+  .vp-red { background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; }
+  .sit-tag {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; color: var(--text-sub); background: var(--surface-2);
+  }
+  .sig-tabs {
+    display: flex; gap: 5px; margin-top: 7px; overflow-x: auto; scrollbar-width: none;
+  }
+  .sig-tabs::-webkit-scrollbar { display: none; }
+  .sig-btn {
+    flex: 0 0 auto; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-sub); font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .sig-btn.active[data-sig="all"] { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+  .sig-btn.active[data-sig="green"] { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+  .sig-btn.active[data-sig="amber"] { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+  .sig-btn.active[data-sig="red"] { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+
+  .mini-star {
+    background: none; border: none; font-size: 16px; cursor: pointer; padding: 2px 4px;
+    color: var(--text-sub);
+  }
+  .mini-star.saved { color: var(--amber); }
+
+  .sit-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .sit-name { font-size: 16.5px; font-weight: 800; }
+  .sit-chg { font-size: 13.5px; font-weight: 800; }
+  .chg-up { color: var(--up); }
+  .chg-down { color: var(--down); }
+
+  .price-chips {
+    margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .p-chip {
+    flex: 1 1 0; min-width: 82px; padding: 6px 8px; border-radius: 9px;
+    background: var(--surface-2); font-size: 11.5px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  }
+  .p-chip-k { color: var(--text-sub); font-size: 11px; }
+  .p-chip-v { font-weight: 900; font-size: 12px; }
+  .price-order-pill {
+    margin-top: 6px; padding: 6px 9px; border-radius: 9px;
+    background: var(--surface-2); font-size: 12px; font-weight: 700;
+  }
+  .price-grid3 {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;
+  }
+  .p-box {
+    padding: 11px 6px; border-radius: 14px; background: var(--surface-2); text-align: center;
+  }
+  .p-box-buy { background: #ecfdf5; border: 1px solid #d1fae5; }
+  .p-box-sell { background: #fff1f2; border: 1px solid #ffe4e6; }
+  .p-box-stop { background: #f8fafc; border: 1px solid #e2e8f0; }
+  .p-box-k { font-size: 12.5px; font-weight: 800; color: var(--text-sub); }
+  .p-box-pct { font-size: 12px; font-weight: 900; margin-left: 2px; }
+  .p-box-v { font-size: 17px; font-weight: 900; margin-top: 3px; letter-spacing: -0.02em; }
+  .p-why-toggle {
+    margin-top: 8px; font-size: 12px; color: var(--text-sub); cursor: pointer;
+  }
+  .p-why-list { margin-top: 6px; font-size: 12px; color: var(--text-sub); display: flex; flex-direction: column; gap: 4px; }
+
+  /* Detail View */
+  .detail-view { display: none; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .detail-view.open { display: block; }
+  .list-view.hidden { display: none; }
+
+  .detail-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(14px + env(safe-area-inset-top)) 16px 12px; border-bottom: 1px solid var(--border);
+    background: var(--surface); position: sticky; top: 0; z-index: 40;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  .back-btn {
+    background: #1a2233; border: 1px solid #1a2233; color: #ffffff;
+    padding: 8px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  }
+  .watch-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .watch-btn.saved { color: var(--amber); border-color: var(--amber-bd); background: var(--amber-bg); }
+
+  .detail-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .verdict-box {
+    border-radius: 16px; padding: 16px; border: 1px solid transparent; box-shadow: var(--shadow);
+  }
+  .v-red { background: var(--red-bg); border-color: var(--red-bd); }
+  .v-green { background: var(--green-bg); border-color: var(--green-bd); }
+  .v-amber { background: var(--amber-bg); border-color: var(--amber-bd); }
+
+  .v-stock { font-size: 13px; font-weight: 700; color: var(--text-sub); }
+  .v-title { font-size: 19px; font-weight: 900; margin: 4px 0 6px; letter-spacing: -0.02em; }
+  .v-desc { font-size: 13.5px; font-weight: 600; color: var(--text); }
+
+  .chart-card, .plan-card, .ox-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .plan-head { font-size: 13px; font-weight: 800; color: var(--text-sub); margin-bottom: 10px; }
+  .chart-legend {
+    display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-sub); margin-top: 6px;
+  }
+  .leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+
+  .plan-row {
+    padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; background: var(--surface-2);
+  }
+  .plan-row:last-child { margin-bottom: 0; }
+  .plan-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .plan-label { font-size: 13px; font-weight: 800; }
+  .plan-price { font-size: 14.5px; font-weight: 900; }
+  .plan-why { font-size: 12.5px; color: var(--text-sub); margin-top: 3px; }
+
+  .ox-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 0; border-top: 1px solid var(--border);
+  }
+  .ox-item:first-of-type { border-top: none; padding-top: 2px; }
+  .ox-mark {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 900;
+  }
+  .mark-o { background: var(--green-bg); color: var(--green); }
+  .mark-x { background: var(--red-bg); color: var(--red); }
+  .mark-q { background: var(--amber-bg); color: var(--amber); }
+  .ox-q { font-size: 14px; font-weight: 800; }
+  .ox-a { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+
+  .hold-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; box-shadow: var(--shadow);
+  }
+  .hold-form {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+  }
+  .hold-input {
+    width: 100%; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 13.5px; font-weight: 700; outline: none;
+  }
+  .hold-actions {
+    display: flex; gap: 8px; margin-top: 8px;
+  }
+  .hold-save {
+    flex: 1; border: none; border-radius: 9px; padding: 10px;
+    background: var(--accent); color: var(--accent-text); font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .hold-del {
+    border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px;
+    background: var(--surface); color: var(--red); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .hold-summary {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: var(--surface-2); font-size: 13px;
+  }
+
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bottom-inner {
+    max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .act-btn {
+    border: none; border-radius: 11px; padding: 13px 10px;
+    font-size: 14px; font-weight: 800; cursor: pointer; text-align: center;
+  }
+  .btn-toss { background: var(--toss); color: var(--toss-text); }
+  .btn-kiwoom { background: var(--kiwoom); color: var(--kiwoom-text); }
+
+  .feedback-wrap { margin-top: 6px; text-align: center; }
+  .prompt-link {
+    display: inline-block; font-size: 13px; font-weight: 600;
+    color: var(--text-sub); text-decoration: none;
+    padding: 9px 14px; border-radius: 999px; border: 1px dashed var(--border);
+    background: var(--surface);
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--accent); color: var(--accent-text);
+    padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 50;
+    white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .src-line { font-size: 11px; color: var(--text-sub); margin-top: 3px; font-weight: 600; }
+  .v-meta { margin-top: 8px; font-size: 12px; color: var(--text-sub); font-weight: 600; }
+  .news-item { padding: 9px 0; border-top: 1px solid var(--border); }
+  .news-item:first-of-type { border-top: none; padding-top: 0; }
+  .news-item a, .news-title {
+    display: block; font-size: 13px; font-weight: 700; line-height: 1.42;
+    color: var(--text); text-decoration: none;
+  }
+  .news-meta { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+  .dart-badge {
+    display: inline-block; font-size: 10px; font-weight: 800; line-height: 1.5;
+    padding: 0 5px; border-radius: 6px; margin-right: 5px; vertical-align: 1px;
+    letter-spacing: 0;
+  }
+  .kind-good { color: var(--green); background: var(--green-bg); }
+  .kind-bad { color: var(--red); background: var(--red-bg); }
+  .kind-neutral { color: var(--text-sub); background: var(--surface-2); }
+  .dart-none { font-size: 12.5px; color: var(--text-sub); font-weight: 600; }
+  .dart-stamp { font-size: 11px; color: var(--text-sub); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="listView" class="list-view">
+    <div class="topbar">
+      <div class="brand-row">
+        <h1 class="brand-title">⚖️ 살까 말까</h1>
+        <span class="proto-pill" id="livePill" style="background:#ecfdf5; color:#059669; border-color:#bbf7d0;">실시간 연동</span>
+      </div>
+      <div class="src-line" id="srcLine">네이버 금융에서 실제 시세를 불러오고 있어요</div>
+
+      <div class="list-tabs" id="groupTabs">
+        <button class="list-tab active" data-group="pick">🤖 AI 추천</button>
+        <button class="list-tab" data-group="hold">💼 내 보유</button>
+        <button class="list-tab" data-group="watch">★ 내 관심</button>
+        <button class="list-tab" data-group="all">📊 TOP 20</button>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="종목 검색 (예: 삼성전자, 에코프로, 005930)">
+      </div>
+
+      <div class="tabs" id="modeTabs">
+        <button class="tab-btn active" data-mode="any">전체 <span class="tab-count" id="cntAny"></span></button>
+        <button class="tab-btn" data-mode="today">⚡ 오늘 승부 <span class="tab-count" id="cntToday"></span></button>
+        <button class="tab-btn" data-mode="days">🔥 며칠 단타 <span class="tab-count" id="cntDays"></span></button>
+        <button class="tab-btn" data-mode="week">📅 일주일 <span class="tab-count" id="cntWeek"></span></button>
+        <button class="tab-btn tiny" data-mode="long">🌱 중장기 <span class="tab-count" id="cntLong"></span></button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div id="cardList" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <div id="detailView" class="detail-view">
+    <div class="detail-nav" style="justify-content: flex-end;">
+      <button class="watch-btn" id="watchBtn">☆ 관심 추가</button>
+    </div>
+    <div id="detailBody" class="detail-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============================================================
+   단타 가격 내비 — 실제 시세 연동 (백엔드 app.py)
+   - 첫 데이터: window.initialData (앱이 넣어 주는 /api/load 응답)
+   - 없으면 fetch('api/load'), 보이면 visibilitychange 때 새로고침
+   - 검색: 타이핑하면 /api/analyze?q= 로 실제 시세 조회
+   ============================================================ */
+let STOCKS = [];
+let META = {};
+let dataState = "loading"; // loading | ready | error
+let searchResultCode = null;
+let searchTimer = null;
+let lastDataJson = "";
+
+let currentGroup = "pick";
+let currentMode = "any";
+let currentTf = sessionStorage.getItem("sr_tf") || "5";
+let currentCode = null;
+let searchQuery = "";
+let intradayTimer = null;
+
+const cardList = document.getElementById("cardList");
+const listView = document.getElementById("listView");
+const detailView = document.getElementById("detailView");
+const detailBody = document.getElementById("detailBody");
+const watchBtn = document.getElementById("watchBtn");
+const toastEl = document.getElementById("toast");
+const srcLine = document.getElementById("srcLine");
+const livePill = document.getElementById("livePill");
+
+/* ---------------- 저장값(내 보유·관심) ---------------- */
+function isWatched(code) { return localStorage.getItem("watch_" + code) === "1"; }
+function toggleWatch(code) {
+  const next = !isWatched(code);
+  if (next) localStorage.setItem("watch_" + code, "1");
+  else localStorage.removeItem("watch_" + code);
+  return next;
+}
+function getHolding(code) {
+  try {
+    const raw = localStorage.getItem("hold_" + code);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    return obj && obj.price > 0 && obj.qty > 0 ? obj : null;
+  } catch (err) { return null; }
+}
+function setHolding(code, price, qty) {
+  localStorage.setItem("hold_" + code, JSON.stringify({ price, qty }));
+}
+function removeHolding(code) { localStorage.removeItem("hold_" + code); }
+function parsePrice(str) { return Number(String(str).replace(/[^0-9]/g, "")) || 0; }
+
+function calcHoldAdvice(s, h) {
+  const cur = parsePrice(s.price);
+  const diff = cur - h.price;
+  const pct = ((diff / h.price) * 100);
+  const pnl = diff * h.qty;
+  const pctStr = (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%";
+  const pnlStr = (pnl >= 0 ? "+" : "") + pnl.toLocaleString() + "원";
+  let advice = "";
+  if (cur <= s.chart.stop) {
+    advice = `🚨 손절선(${s.chart.stop.toLocaleString()}원) 아래예요. 더 빠지기 전에 정리하세요.`;
+  } else if (cur >= s.chart.sell) {
+    advice = `🎯 목표가(${s.chart.sell.toLocaleString()}원) 도달! 수익 챙길 타이밍이에요.`;
+  } else if (pct >= 4) {
+    advice = `👍 수익 중(${pctStr})! 목표가 ${s.chart.sell.toLocaleString()}원까지 버텨볼 만해요.`;
+  } else {
+    advice = `🛡️ ${s.chart.stop.toLocaleString()}원 위면 버티세요. 목표는 ${s.chart.sell.toLocaleString()}원!`;
+  }
+  return { cur, pct, pctStr, pnlStr, pnl, advice };
+}
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+}
+
+/* ---------------- 데이터 받기 ---------------- */
+function applyData(d) {
+  if (!d || !Array.isArray(d.stocks) || !d.stocks.length) return false;
+  const json = JSON.stringify(d);
+  const changed = json !== lastDataJson;
+  lastDataJson = json;
+  STOCKS = d.stocks;
+  META = d.meta || {};
+  dataState = "ready";
+  if (livePill) livePill.textContent = "실시간 연동";
+  if (srcLine) srcLine.textContent = META.sessionLabel || "";
+  return changed;
+}
+
+async function loadData() {
+  try {
+    const res = await fetch("api/load", { cache: "no-store" });
+    if (!res.ok) throw new Error("bad status");
+    const d = await res.json();
+    applyData(d);
+    renderList();
+    if (detailView.classList.contains("open") && currentCode) openDetail(currentCode);
+    return true;
+  } catch (e) {
+    if (dataState !== "ready") { dataState = "error"; renderList(); }
+    return false;
+  }
+}
+
+async function refreshIfStale() {
+  try {
+    const res = await fetch("api/load", { cache: "no-store" });
+    const d = await res.json();
+    const changed = applyData(d);
+    if (changed) {
+      renderList();
+      if (detailView.classList.contains("open") && currentCode) openDetail(currentCode);
+    }
+  } catch (e) { /* 그대로 둔다 */ }
+}
+
+/* ---------------- 목록 ---------------- */
+function renderMiniSvg(c) {
+  const vals = [...c.pts, c.buy, c.sell, c.stop];
+  const min = Math.min(...vals) * 0.99;
+  const max = Math.max(...vals) * 1.01;
+  const w = 320, h = 110, pad = 10;
+  const yOf = v => h - pad - ((v - min) / (max - min || 1)) * (h - pad * 2);
+  const xStep = (w - 40) / (c.pts.length - 1 || 1);
+  const points = c.pts.map((v, i) => `${14 + i * xStep},${yOf(v).toFixed(1)}`).join(" ");
+  const lastX = 14 + (c.pts.length - 1) * xStep;
+  const lastY = yOf(c.pts[c.pts.length - 1]);
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:115px; display:block;">
+      <line x1="10" y1="${yOf(c.sell).toFixed(1)}" x2="${w - 10}" y2="${yOf(c.sell).toFixed(1)}" stroke="var(--up)" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <line x1="10" y1="${yOf(c.buy).toFixed(1)}" x2="${w - 10}" y2="${yOf(c.buy).toFixed(1)}" stroke="var(--green)" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <line x1="10" y1="${yOf(c.stop).toFixed(1)}" x2="${w - 10}" y2="${yOf(c.stop).toFixed(1)}" stroke="var(--text-sub)" stroke-width="1.2" stroke-dasharray="2 3"/>
+      <polyline fill="none" stroke="var(--text)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${points}"/>
+      <circle cx="${lastX}" cy="${lastY.toFixed(1)}" r="4.5" fill="var(--text)"/>
+    </svg>
+  `;
+}
+
+function renderCandleSvg(candles, cMeta) {
+  if (!candles || !candles.length) {
+    return `<div style="height:125px; display:flex; align-items:center; justify-content:center; color:var(--text-sub); font-size:12px;">분봉 데이터를 불러오는 중이에요…</div>`;
+  }
+  const w = 320, h = 135, padTop = 14, padBot = 20, padL = 8, padR = 54;
+  const lows = candles.map(b => b.low);
+  const highs = candles.map(b => b.high);
+  let min = Math.min(...lows);
+  let max = Math.max(...highs);
+  // 살/팔/손절선 중 현재 분봉 범위에 가까운 선만 차트 스케일에 자연스럽게 포함
+  const padMargin = (max - min || min * 0.01) * 0.12;
+  min -= padMargin;
+  max += padMargin;
+  const yOf = v => padTop + (1 - (v - min) / (max - min || 1)) * (h - padTop - padBot);
+  const plotW = w - padL - padR;
+  const step = plotW / Math.max(candles.length, 1);
+  const bw = Math.max(2, Math.min(7, step * 0.62));
+
+  const lines = [
+    { val: cMeta.sell, color: "var(--up)", label: "팔" },
+    { val: cMeta.buy, color: "var(--green)", label: "살" },
+    { val: cMeta.stop, color: "var(--text-sub)", label: "손절" },
+  ].filter(ln => ln.val >= min && ln.val <= max);
+
+  const lineSvg = lines.map(ln => {
+    const y = yOf(ln.val).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${ln.color}" stroke-width="1.1" stroke-dasharray="3 3"/>`;
+  }).join("");
+
+  const barsSvg = candles.map((b, i) => {
+    const cx = padL + i * step + step / 2;
+    const isUp = b.close >= b.open;
+    const col = isUp ? "var(--up)" : "var(--down)";
+    const yH = yOf(b.high), yL = yOf(b.low);
+    const yO = yOf(b.open), yC = yOf(b.close);
+    const top = Math.min(yO, yC);
+    const bh = Math.max(1.5, Math.abs(yC - yO));
+    return `
+      <line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.1"/>
+      <rect x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="0.8" fill="${col}"/>
+    `;
+  }).join("");
+
+  const last = candles[candles.length - 1];
+  const firstT = candles[0].time;
+  const midT = candles[Math.floor(candles.length / 2)].time;
+  const lastT = last.time;
+  const hiVal = Math.max(...highs).toLocaleString();
+  const loVal = Math.min(...lows).toLocaleString();
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:138px; display:block;">
+      ${lineSvg}
+      ${barsSvg}
+      <text x="${w - padR + 4}" y="${padTop + 4}" font-size="9.5" fill="var(--up)" font-family="JetBrains Mono, monospace">${hiVal}</text>
+      <text x="${w - padR + 4}" y="${yOf(last.close) + 3}" font-size="10" font-weight="800" fill="var(--text)" font-family="JetBrains Mono, monospace">${last.close.toLocaleString()}</text>
+      <text x="${w - padR + 4}" y="${h - padBot}" font-size="9.5" fill="var(--down)" font-family="JetBrains Mono, monospace">${loVal}</text>
+      <text x="${padL}" y="${h - 4}" font-size="9.5" fill="var(--text-sub)" font-family="JetBrains Mono, monospace">${firstT}</text>
+      <text x="${padL + plotW / 2 - 14}" y="${h - 4}" font-size="9.5" fill="var(--text-sub)" font-family="JetBrains Mono, monospace">${midT}</text>
+      <text x="${w - padR - 28}" y="${h - 4}" font-size="9.5" fill="var(--text-sub)" font-family="JetBrains Mono, monospace">${lastT}</text>
+    </svg>
+  `;
+}
+
+const VERDICT_BADGE = {
+  green: "매수",
+  amber: "관망",
+  red: "주의",
+};
+
+function pctStr(base, target) {
+  if (!base || !target) return "";
+  const p = ((target - base) / base) * 100;
+  return `${p >= 0 ? "+" : ""}${p.toFixed(1)}%`;
+}
+
+function priceBoxesHtml(c) {
+  const upPct = pctStr(c.buy, c.sell);
+  const dnPct = pctStr(c.buy, c.stop);
+  return `
+    <div class="price-grid3">
+      <div class="p-box p-box-buy">
+        <div class="p-box-k">매수</div>
+        <div class="p-box-v mono" style="color:var(--green)">${c.buy.toLocaleString()}</div>
+      </div>
+      <div class="p-box p-box-sell">
+        <div class="p-box-k">목표 <span class="p-box-pct mono" style="color:var(--up)">${upPct}</span></div>
+        <div class="p-box-v mono" style="color:var(--up)">${c.sell.toLocaleString()}</div>
+      </div>
+      <div class="p-box p-box-stop">
+        <div class="p-box-k">손절 <span class="p-box-pct mono" style="color:var(--down)">${dnPct}</span></div>
+        <div class="p-box-v mono">${c.stop.toLocaleString()}</div>
+      </div>
+    </div>
+  `;
+}
+
+function cardHtml(s) {
+  const h = getHolding(s.code);
+  let holdLine = "";
+  if (h) {
+    const adv = calcHoldAdvice(s, h);
+    holdLine = `<div class="price-order-pill" style="margin-top:10px; border:1px solid var(--border); background:var(--surface);">
+      💼 평단 <span class="mono">${h.price.toLocaleString()}</span> · ${h.qty}주
+      <span class="mono" style="float:right; color:${adv.pnl >= 0 ? "var(--up)" : "var(--down)"}">${adv.pctStr}</span>
+    </div>`;
+  }
+  const badgeLabel = VERDICT_BADGE[s.tone] || "관망";
+  return `
+  <div class="situation-card" data-code="${s.code}">
+    <div class="card-head">
+      <div class="card-left">
+        <div class="circle-badge cb-${s.tone}">${badgeLabel}</div>
+        <div class="card-title-wrap">
+          <div class="sit-name">${s.name}</div>
+          <div class="sit-sub">${s.tag}</div>
+        </div>
+      </div>
+      <div class="card-right">
+        <div class="price-col">
+          <div class="sit-price mono">${s.price}</div>
+          <div class="sit-chg mono ${s.isUp ? "chg-up" : "chg-down"}">${s.chg}</div>
+        </div>
+        <button class="mini-star ${isWatched(s.code) ? "saved" : ""}" data-star="${s.code}">${isWatched(s.code) ? "★" : "☆"}</button>
+      </div>
+    </div>
+    ${priceBoxesHtml(s.chart)}
+    ${holdLine}
+  </div>`;
+}
+
+function emptyBox(msg) {
+  return `<div style="text-align:center; padding:36px 16px; color:var(--text-sub); background:var(--surface); border-radius:14px; border:1px dashed var(--border);">${msg}</div>`;
+}
+
+function renderList() {
+  document.querySelectorAll(".list-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.group === currentGroup);
+  });
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mode === currentMode);
+  });
+
+  // 각 호흡별 종목 수 뱃지 갱신 (AI 추천에서는 매수 우선, 매수 0건이면 관망 상위 5개)
+  const hasRealPick = STOCKS.some(s => s.recommended && s.tone !== "red");
+  const fallbackAmbers = hasRealPick ? [] : STOCKS
+    .filter(s => s.tone === "amber")
+    .sort((a, b) => (b.score || 0) - (a.score || 0))
+    .slice(0, 5)
+    .map(s => s.code);
+
+  const basePool = STOCKS.filter(s => {
+    if (currentGroup === "pick") {
+      if (hasRealPick) return s.recommended && s.tone !== "red";
+      return fallbackAmbers.includes(s.code);
+    }
+    if (currentGroup === "hold" && !getHolding(s.code)) return false;
+    if (currentGroup === "watch" && !isWatched(s.code)) return false;
+    return true;
+  });
+  const countOf = m => m === "any" ? basePool.length : basePool.filter(s => (s.modes || []).includes(m)).length;
+  const setCnt = (id, n) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = n > 0 ? `(${n})` : "(0)";
+  };
+  setCnt("cntAny", countOf("any"));
+  setCnt("cntToday", countOf("today"));
+  setCnt("cntDays", countOf("days"));
+  setCnt("cntWeek", countOf("week"));
+  setCnt("cntLong", countOf("long"));
+
+  if (dataState === "loading") {
+    cardList.innerHTML = emptyBox("실시간 시세를 불러오는 중이에요…<br>잠시만 기다려 주세요.");
+    return;
+  }
+  if (dataState === "error" || !STOCKS.length) {
+    cardList.innerHTML = emptyBox(
+      "실시간 시세를 불러오지 못했어요.<br>잠시 뒤 다시 열어 주세요." +
+      `<div style="margin-top:12px;"><button id="retryBtn" class="back-btn" style="padding:8px 14px;">다시 시도</button></div>`
+    );
+    const rb = document.getElementById("retryBtn");
+    if (rb) rb.addEventListener("click", async e => {
+      e.stopPropagation();
+      dataState = "loading";
+      renderList();
+      await loadData();
+    });
+    return;
+  }
+
+  const q = searchQuery.trim().toLowerCase();
+  let filtered = basePool.filter(s => {
+    if (currentMode !== "any" && !(s.modes || []).includes(currentMode)) return false;
+    if (q && !s.name.toLowerCase().includes(q) && !s.code.includes(q)) return false;
+    return true;
+  });
+
+  // 방금 검색한 종목은 목록에 없어도 맨 위에 보여 준다
+  if (searchResultCode) {
+    const hit = STOCKS.find(x => x.code === searchResultCode);
+    if (hit && !filtered.some(x => x.code === hit.code)) filtered = [hit, ...filtered];
+  }
+
+  if (!filtered.length) {
+    cardList.innerHTML = emptyBox(
+      currentGroup === "hold"
+        ? "아직 입력한 보유 종목이 없어요.<br>종목을 눌러 내 매수 단가·수량을 입력해 보세요!"
+        : currentGroup === "watch"
+          ? "아직 관심 추가한 종목이 없어요.<br>종목 카드 오른쪽 위 ☆ 를 눌러 모아보세요!"
+          : "조건에 맞는 종목이 없어요.<br>위쪽 탭을 바꾸거나 종목 이름을 검색해 보세요."
+    );
+    return;
+  }
+
+  const noticeHtml = (currentGroup === "pick" && !hasRealPick && !q)
+    ? `<div style="background:var(--amber-bg); color:var(--amber); border:1px solid rgba(180,83,9,0.2); border-radius:14px; padding:12px 14px; font-size:13px; font-weight:700; line-height:1.45;">💡 오늘은 70점 이상 확실한 매수 종목이 없어요. 대신 기준에 가장 가까운 관망 상위 5종목을 보여드려요.</div>`
+    : "";
+  cardList.innerHTML = noticeHtml + filtered.map(cardHtml).join("");
+
+  cardList.querySelectorAll(".mini-star").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const code = btn.dataset.star;
+      const w = toggleWatch(code);
+      const st = STOCKS.find(x => x.code === code);
+      showToast(w ? `${st ? st.name : code} 관심 목록에 담았어요` : `${st ? st.name : code} 관심 목록에서 뺐어요`);
+      renderList();
+    });
+  });
+
+  cardList.querySelectorAll(".situation-card").forEach(el => {
+    el.addEventListener("click", () => openDetail(el.dataset.code));
+  });
+}
+
+/* ---------------- 상세 ---------------- */
+function openDetail(code) {
+  const s = STOCKS.find(x => x.code === code);
+  if (!s) return;
+  currentCode = code;
+  try {
+    localStorage.setItem("last_viewed_summary", `${s.name}(${s.code}) | 현재 ${s.price} (${s.chg}) | 매수 ${s.chart.buy.toLocaleString()} · 목표 ${s.chart.sell.toLocaleString()} · 손절 ${s.chart.stop.toLocaleString()}`);
+  } catch (e) {}
+
+  const syncWatch = () => {
+    const w = isWatched(code);
+    watchBtn.textContent = w ? "★ 관심 중" : "☆ 관심 추가";
+    watchBtn.classList.toggle("saved", w);
+  };
+  syncWatch();
+  watchBtn.onclick = () => {
+    const w = toggleWatch(code);
+    syncWatch();
+    showToast(w ? `${s.name} 관심 목록에 담았어요` : `${s.name} 관심 목록에서 뺐어요`);
+  };
+
+  const h = getHolding(code);
+  const adv = h ? calcHoldAdvice(s, h) : null;
+  const curPriceNum = parseInt(String(s.price).replace(/[^0-9]/g, ""), 10) || 0;
+  const sc = s.score || 55;
+
+  let vTone = s.tone;
+  let vTitle = s.verdictTitle;
+  let vDesc = s.verdictDesc;
+  let reasonComment = s.whyPrice || "";
+
+  if (h && adv && curPriceNum > 0) {
+    const pctNum = (curPriceNum - h.price) / h.price * 100;
+    const pctStr = (pctNum >= 0 ? "+" : "") + pctNum.toFixed(1) + "%";
+    vDesc = `내 평단가 ${h.price.toLocaleString()}원 (${h.qty}주) · 현재 ${pctStr} · 종합 ${sc}점`;
+    if (curPriceNum >= s.chart.sell) {
+      vTone = "green";
+      vTitle = `🎯 목표가 도달 · 수익 실현하세요`;
+      reasonComment = `${reasonComment} 내 평단가 대비 ${pctStr} 수익 구간이자 목표가(${s.chart.sell.toLocaleString()}원)에 왔어요. 절반 이상 수익 확정하고 나머지만 더 보세요.`.trim();
+    } else if (curPriceNum <= s.chart.stop) {
+      vTone = "red";
+      vTitle = `🚨 손절선 이탈 · 반등 시 정리 검토`;
+      reasonComment = `${reasonComment} 내 평단가 대비 ${pctStr}로 손절선(${s.chart.stop.toLocaleString()}원) 아래예요. 더 빠지기 전에 반등 줄 때 비중을 줄이는 편이 안전합니다.`.trim();
+    } else if (sc >= 60) {
+      vTone = "green";
+      vTitle = `🟢 보유 유지 · ${s.chart.sell.toLocaleString()}원 매도 대기`;
+      reasonComment = `${reasonComment} 내 평단가 대비 ${pctStr} 상태고, 수급과 시장 흐름상 당분간 추가 상승 가능성이 있어 ${s.chart.sell.toLocaleString()}원 부근까지 보유하며 매도 대기하는 게 좋습니다.`.trim();
+    } else {
+      vTone = "amber";
+      vTitle = `🟡 보유 관망 · ${s.chart.sell.toLocaleString()}원 반등 시 매도`;
+      reasonComment = `${reasonComment} 내 평단가 대비 ${pctStr} 상태예요. 당장 강하게 치고 가기엔 힘이 다소 약하므로 ${s.chart.stop.toLocaleString()}원 지지 여부를 보면서 반등 시 분할 매도 대기가 유리합니다.`.trim();
+    }
+  } else {
+    const tail = s.tone === "green"
+      ? "수급·호가·차트 조건이 맞아떨어져 매수 타이밍을 노려볼 만한 자리예요."
+      : (s.tone === "amber"
+        ? "아직 확실한 매수 타이밍이 열리지 않아 제시된 매수가까지 기다리는 관망이 유리해요."
+        : "지금은 리스크가 크거나 추격 구간이라 매수하지 않는 편이 좋습니다.");
+    reasonComment = `${reasonComment} ${tail}`.trim();
+  }
+
+  const m = s.meta || {};
+  const metaLine = [
+    m.pos3m !== undefined ? `3개월 고저 위치 ${m.pos3m}%` : "",
+    m.atr ? `하루 출렁임 ${m.atr}%` : "",
+    m.value ? `거래대금 ${m.value}` : ""
+  ].filter(Boolean).join(" · ");
+  const news = Array.isArray(m.news) ? m.news : [];
+  const dart = Array.isArray(m.dart) ? m.dart : [];
+  const dartCard = m.dartScanned
+    ? (dart.length
+        ? `<div class="chart-card">
+            <div class="plan-head">🏛 금감원 DART 공시${m.dartAsOf ? ` <span class="dart-stamp">· ${m.dartAsOf}</span>` : ""}</div>
+            ${dart.map(d => `
+              <div class="news-item">
+                ${d.url
+                  ? `<a href="${d.url}"><span class="dart-badge kind-${d.kind}">${d.kindLabel}</span>${d.title}</a>`
+                  : `<div class="news-title"><span class="dart-badge kind-${d.kind}">${d.kindLabel}</span>${d.title}</div>`}
+                <div class="news-meta">${d.date}${d.tags ? " · " + d.tags : ""}</div>
+              </div>
+            `).join("")}
+          </div>`
+        : `<div style="font-size:12px; color:var(--text-sub); padding:2px 4px;">🏛 최근 8일 DART 공시 없음${m.dartAsOf ? ` (${m.dartAsOf})` : ""}</div>`)
+    : "";
+
+  detailBody.innerHTML = `
+    <div class="verdict-box v-${vTone}">
+      <div class="v-stock">${s.name} (<span class="mono">${s.code}</span>) · <strong class="mono">${s.price}</strong> (${s.chg})</div>
+      <div class="v-title">${vTitle}</div>
+      <div class="v-desc">${vDesc}</div>
+    </div>
+
+    ${reasonComment ? `<div class="plan-card" style="padding:15px 16px;">
+      <div style="font-size:15.5px; font-weight:600; line-height:1.6; color:var(--text);">${reasonComment}</div>
+    </div>` : ""}
+
+    <div class="plan-card">
+      ${priceBoxesHtml(s.chart)}
+      <details class="p-why-toggle">
+        <summary>가격 기준 보기</summary>
+        <div class="p-why-list">
+          ${s.plan.map(p => `<div>• <strong>${p.label}</strong> (${p.price}): ${p.why}</div>`).join("")}
+        </div>
+      </details>
+    </div>
+
+    <div class="hold-card">
+      <div class="plan-head" style="margin-bottom:6px;">💼 내 매수 기록</div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input id="holdPrice" class="hold-input mono" style="flex:1; min-width:0;" type="number" inputmode="numeric" placeholder="평단가" value="${h ? h.price : ""}">
+        <input id="holdQty" class="hold-input mono" style="width:78px;" type="number" inputmode="numeric" placeholder="수량" value="${h ? h.qty : ""}">
+        <button id="saveHoldBtn" class="hold-save" style="flex:0 0 auto; padding:9px 14px;">저장</button>
+        ${h ? `<button id="delHoldBtn" class="hold-del" style="padding:9px 10px;">삭제</button>` : ""}
+      </div>
+      ${adv ? `
+        <div class="hold-summary">
+          <div style="display:flex; justify-content:space-between; font-weight:800;">
+            <span>${h.price.toLocaleString()}원 · ${h.qty}주</span>
+            <span class="mono" style="color:${adv.pnl >= 0 ? "var(--up)" : "var(--down)"}">${adv.pctStr} (${adv.pnlStr})</span>
+          </div>
+          <div style="margin-top:4px; font-weight:700;">${adv.advice}</div>
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="chart-card">
+      <div class="plan-head" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>📈 가격 차트</span>
+        <span id="tfStatus" style="font-size:11px; color:var(--text-sub); font-weight:600;">${currentTf === "day" ? "최근 3개월 일봉" : `${currentTf}분봉 · 20초 자동갱신`}</span>
+      </div>
+      <div class="tf-bar" id="tfBar">
+        <button class="tf-btn ${currentTf === "1" ? "active" : ""}" data-tf="1">1분</button>
+        <button class="tf-btn ${currentTf === "5" ? "active" : ""}" data-tf="5">5분</button>
+        <button class="tf-btn ${currentTf === "15" ? "active" : ""}" data-tf="15">15분</button>
+        <button class="tf-btn ${currentTf === "30" ? "active" : ""}" data-tf="30">30분</button>
+        <button class="tf-btn ${currentTf === "60" ? "active" : ""}" data-tf="60">60분</button>
+        <button class="tf-btn ${currentTf === "day" ? "active" : ""}" data-tf="day">일봉</button>
+      </div>
+      <div id="chartBox">${currentTf === "day" ? renderMiniSvg(s.chart) : renderCandleSvg(null, s.chart)}</div>
+      <div class="chart-legend">
+        <span><i class="leg-dot" style="background:var(--up)"></i>팔 가격 ${s.chart.sell.toLocaleString()}</span>
+        <span><i class="leg-dot" style="background:var(--green)"></i>살 가격 ${s.chart.buy.toLocaleString()}</span>
+        <span><i class="leg-dot" style="background:var(--text-sub)"></i>손절선 ${s.chart.stop.toLocaleString()}</span>
+      </div>
+      ${m.lastDate ? `<div class="chart-legend" style="margin-top:4px;">최근 종가 ${String(m.lastDate).slice(4, 6)}/${String(m.lastDate).slice(6, 8)}까지 반영 · ${META.session === "live" ? "장중 실시간" : "전일 종가 기준"}</div>` : ""}
+    </div>
+
+    <div class="ox-card">
+      <div class="plan-head">✅ 3초 체크</div>
+      ${s.checks.map(c => `
+        <div class="ox-item">
+          <div class="ox-mark mark-${c.cls}">${c.mark}</div>
+          <div>
+            <div class="ox-q">${c.q}</div>
+            <div class="ox-a">${c.a}</div>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+
+    ${dartCard}
+
+    ${news.length ? `
+    <div class="chart-card">
+      <div class="plan-head">📰 최근 나온 소식 (${m.source || "네이버 금융"})</div>
+      ${news.map(n => `
+        <div class="news-item">
+          ${n.link ? `<a href="${n.link}">${n.title}</a>` : `<div class="news-title">${n.title}</div>`}
+          <div class="news-meta">${n.office}${n.time ? " · " + n.time : ""}</div>
+        </div>
+      `).join("")}
+    </div>` : ""}
+  `;
+
+  listView.classList.add("hidden");
+  detailView.classList.add("open");
+  window.scrollTo(0, 0);
+  try {
+    if (!history.state || history.state.view !== "detail" || history.state.code !== code) {
+      history.pushState({ view: "detail", code }, "", "#detail-" + code);
+    }
+  } catch (e) {}
+
+  document.getElementById("saveHoldBtn").addEventListener("click", () => {
+    const p = Number(document.getElementById("holdPrice").value);
+    const q = Number(document.getElementById("holdQty").value);
+    if (!p || p <= 0 || !q || q <= 0) {
+      showToast("산 단가와 수량을 숫자로 입력해 주세요");
+      return;
+    }
+    setHolding(code, p, q);
+    showToast(`${s.name} ${q}주 저장했어요!`);
+    openDetail(code);
+  });
+  const delBtn = document.getElementById("delHoldBtn");
+  if (delBtn) {
+    delBtn.addEventListener("click", () => {
+      removeHolding(code);
+      showToast(`${s.name} 보유 기록을 지웠어요`);
+      openDetail(code);
+    });
+  }
+
+  const refreshChart = async () => {
+    const box = document.getElementById("chartBox");
+    const st = document.getElementById("tfStatus");
+    if (!box) return;
+    if (currentTf === "day") {
+      if (st) st.textContent = "최근 3개월 일봉";
+      box.innerHTML = renderMiniSvg(s.chart);
+      return;
+    }
+    if (st) st.textContent = `${currentTf}분봉 · 20초 자동갱신`;
+    try {
+      const r = await fetch(`api/intraday?code=${encodeURIComponent(code)}&tf=${encodeURIComponent(currentTf)}`, { cache: "no-store" });
+      const d = await r.json();
+      if (currentCode !== code || currentTf === "day") return;
+      if (d.candles && d.candles.length) {
+        box.innerHTML = renderCandleSvg(d.candles, s.chart);
+      } else {
+        box.innerHTML = `<div style="height:125px; display:flex; align-items:center; justify-content:center; color:var(--text-sub); font-size:12px;">분봉 데이터가 아직 없어요 (일봉으로 전환해 보세요)</div>`;
+      }
+    } catch (e) { /* 그대로 유지 */ }
+  };
+
+  const tfBar = document.getElementById("tfBar");
+  if (tfBar) {
+    tfBar.addEventListener("click", e => {
+      const btn = e.target.closest(".tf-btn");
+      if (!btn) return;
+      currentTf = btn.dataset.tf;
+      sessionStorage.setItem("sr_tf", currentTf);
+      tfBar.querySelectorAll(".tf-btn").forEach(b => b.classList.toggle("active", b.dataset.tf === currentTf));
+      refreshChart();
+    });
+  }
+
+  if (intradayTimer) clearInterval(intradayTimer);
+  refreshChart();
+  intradayTimer = setInterval(() => {
+    if (detailView.classList.contains("open") && currentCode === code && currentTf !== "day") {
+      refreshChart();
+    }
+  }, 20000);
+}
+
+/* ---------------- 검색 (실시간 조회) ---------------- */
+async function runSearch(q) {
+  const local = STOCKS.find(
+    s => s.name.toLowerCase() === q.toLowerCase() || s.code === q
+  );
+  if (local) {
+    searchResultCode = local.code;
+    renderList();
+    return;
+  }
+  try {
+    const res = await fetch("api/analyze?q=" + encodeURIComponent(q), { cache: "no-store" });
+    const d = await res.json();
+    if (!d.stock) {
+      showToast(d.error || "그런 종목을 못 찾았어요");
+      return;
+    }
+    const card = d.stock;
+    const already = STOCKS.find(s => s.code === card.code);
+    if (already) Object.assign(already, card);
+    else STOCKS.unshift(card);
+    searchResultCode = card.code;
+    currentGroup = "all";
+    currentMode = "any";
+    sessionStorage.setItem("sr_group", currentGroup);
+    sessionStorage.setItem("sr_mode", currentMode);
+    renderList();
+    showToast(`${card.name} 실시간 조회 완료`);
+  } catch (e) {
+    showToast("조회 중 문제가 생겼어요");
+  }
+}
+
+/* ---------------- 이벤트 ---------------- */
+function closeDetailView() {
+  if (intradayTimer) { clearInterval(intradayTimer); intradayTimer = null; }
+  detailView.classList.remove("open");
+  listView.classList.remove("hidden");
+  renderList();
+}
+
+window.addEventListener("popstate", () => {
+  if (detailView.classList.contains("open")) {
+    closeDetailView();
+  }
+});
+document.getElementById("groupTabs").addEventListener("click", e => {
+  const btn = e.target.closest(".list-tab");
+  if (!btn) return;
+  currentGroup = btn.dataset.group;
+  sessionStorage.setItem("sr_group", currentGroup);
+  renderList();
+});
+document.getElementById("modeTabs").addEventListener("click", e => {
+  const btn = e.target.closest(".tab-btn");
+  if (!btn) return;
+  currentMode = btn.dataset.mode;
+  sessionStorage.setItem("sr_mode", currentMode);
+  renderList();
+});
+document.getElementById("searchInput").addEventListener("input", e => {
+  searchQuery = e.target.value;
+  searchResultCode = null;
+  renderList();
+  clearTimeout(searchTimer);
+  const q = searchQuery.trim();
+  if (q.length < 2) return;
+  searchTimer = setTimeout(() => runSearch(q), 400);
+});
+document.getElementById("searchInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    clearTimeout(searchTimer);
+    const q = searchQuery.trim();
+    if (q.length >= 1) runSearch(q);
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshIfStale();
+});
+
+/* ---------------- 시작 ---------------- */
+if (window.initialData && Array.isArray(window.initialData.stocks) && window.initialData.stocks.length) {
+  applyData(window.initialData);
+  renderList();
+  refreshIfStale();
+} else {
+  renderList();
+  loadData();
+}
+
+</script>
+</body>
+</html>
