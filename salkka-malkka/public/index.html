@@ -1060,41 +1060,45 @@ function closeDetailView() {
 }
 
 window.addEventListener("popstate", (e) => {
-  const st = e.state || { view: "list", group: "pick", mode: "any" };
+  const st = e.state || { view: "list", group: "pick" };
   if (st.group) currentGroup = st.group;
-  if (st.mode) currentMode = st.mode;
-  if (st.view === "detail" && st.code) {
-    openDetail(st.code);
-    return;
-  }
   if (detailView.classList.contains("open")) {
     closeDetailView();
     return;
   }
-  renderList();
+  if (st.view === "list") {
+    currentGroup = st.group || "pick";
+    renderList();
+  }
 });
 document.getElementById("groupTabs").addEventListener("click", e => {
   const btn = e.target.closest(".list-tab");
   if (!btn) return;
+  const prevGroup = currentGroup;
   const nextGroup = btn.dataset.group;
-  if (currentGroup === nextGroup) return;
+  if (prevGroup === nextGroup) return;
   currentGroup = nextGroup;
   sessionStorage.setItem("sr_group", currentGroup);
   try {
-    history.pushState({ view: "list", group: currentGroup, mode: currentMode }, "", "#" + currentGroup);
+    if (nextGroup === "pick") {
+      if (history.state && history.state.view === "list" && history.state.group !== "pick") {
+        history.back();
+        return;
+      }
+      history.replaceState({ view: "list", group: "pick" }, "", "#pick");
+    } else if (prevGroup === "pick") {
+      history.pushState({ view: "list", group: nextGroup }, "", "#" + nextGroup);
+    } else {
+      history.replaceState({ view: "list", group: nextGroup }, "", "#" + nextGroup);
+    }
   } catch (err) {}
   renderList();
 });
 document.getElementById("modeTabs").addEventListener("click", e => {
   const btn = e.target.closest(".tab-btn");
   if (!btn) return;
-  const nextMode = btn.dataset.mode;
-  if (currentMode === nextMode) return;
-  currentMode = nextMode;
+  currentMode = btn.dataset.mode;
   sessionStorage.setItem("sr_mode", currentMode);
-  try {
-    history.pushState({ view: "list", group: currentGroup, mode: currentMode }, "", "#" + currentGroup + "-" + currentMode);
-  } catch (err) {}
   renderList();
 });
 document.getElementById("searchInput").addEventListener("input", e => {
