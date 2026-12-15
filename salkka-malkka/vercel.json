@@ -1,9 +1,6 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.py" },
-    { "source": "/manifest.json", "destination": "/public/manifest.json" },
-    { "source": "/icon.svg", "destination": "/public/icon.svg" },
-    { "source": "/(.*)", "destination": "/public/index.html" }
+    { "source": "/(.*)", "destination": "/api/index.py" }
   ]
 }

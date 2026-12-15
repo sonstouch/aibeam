@@ -23,7 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 app = Flask(__name__)
 
@@ -1599,3 +1599,22 @@ def intraday():
 @app.get("/api/health")
 def health():
     return jsonify(ok=True, pool=len(POOL), time_kst=_kst_now().isoformat(timespec="seconds"))
+
+
+_PUBLIC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public")
+
+
+@app.get("/")
+def serve_index():
+    return send_from_directory(_PUBLIC_DIR, "index.html")
+
+
+@app.get("/manifest.json")
+def serve_manifest():
+    return send_from_directory(_PUBLIC_DIR, "manifest.json", mimetype="application/manifest+json")
+
+
+@app.get("/icon.svg")
+def serve_icon():
+    return send_from_directory(_PUBLIC_DIR, "icon.svg", mimetype="image/svg+xml")
+
