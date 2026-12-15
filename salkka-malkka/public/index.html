@@ -951,7 +951,7 @@ function openDetail(code) {
   window.scrollTo(0, 0);
   try {
     if (!history.state || history.state.view !== "detail" || history.state.code !== code) {
-      history.pushState({ view: "detail", code, group: currentGroup }, "", "#detail-" + code);
+      history.pushState({ view: "detail", code, group: currentGroup, mode: currentMode }, "", "#detail-" + code);
     }
   } catch (e) {}
 
@@ -1060,46 +1060,41 @@ function closeDetailView() {
 }
 
 window.addEventListener("popstate", (e) => {
-  if (e.state && e.state.group) {
-    currentGroup = e.state.group;
+  const st = e.state || { view: "list", group: "pick", mode: "any" };
+  if (st.group) currentGroup = st.group;
+  if (st.mode) currentMode = st.mode;
+  if (st.view === "detail" && st.code) {
+    openDetail(st.code);
+    return;
   }
   if (detailView.classList.contains("open")) {
     closeDetailView();
     return;
   }
-  if (e.state && e.state.view === "list") {
-    currentGroup = e.state.group || "pick";
-    renderList();
-  }
+  renderList();
 });
 document.getElementById("groupTabs").addEventListener("click", e => {
   const btn = e.target.closest(".list-tab");
   if (!btn) return;
-  const prevGroup = currentGroup;
   const nextGroup = btn.dataset.group;
-  if (prevGroup === nextGroup) return;
+  if (currentGroup === nextGroup) return;
   currentGroup = nextGroup;
   sessionStorage.setItem("sr_group", currentGroup);
   try {
-    if (nextGroup === "pick") {
-      if (history.state && history.state.view === "list" && history.state.group !== "pick") {
-        history.back();
-        return;
-      }
-      history.replaceState({ view: "list", group: "pick" }, "", "#pick");
-    } else if (prevGroup === "pick") {
-      history.pushState({ view: "list", group: nextGroup }, "", "#" + nextGroup);
-    } else {
-      history.replaceState({ view: "list", group: nextGroup }, "", "#" + nextGroup);
-    }
+    history.pushState({ view: "list", group: currentGroup, mode: currentMode }, "", "#" + currentGroup);
   } catch (err) {}
   renderList();
 });
 document.getElementById("modeTabs").addEventListener("click", e => {
   const btn = e.target.closest(".tab-btn");
   if (!btn) return;
-  currentMode = btn.dataset.mode;
+  const nextMode = btn.dataset.mode;
+  if (currentMode === nextMode) return;
+  currentMode = nextMode;
   sessionStorage.setItem("sr_mode", currentMode);
+  try {
+    history.pushState({ view: "list", group: currentGroup, mode: currentMode }, "", "#" + currentGroup + "-" + currentMode);
+  } catch (err) {}
   renderList();
 });
 document.getElementById("searchInput").addEventListener("input", e => {
@@ -1126,7 +1121,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------------- 시작 ---------------- */
 try {
-  if (!history.state) history.replaceState({ view: "list", group: "pick" }, "", "#pick");
+  if (!history.state) history.replaceState({ view: "list", group: "pick", mode: "any" }, "", "#pick");
 } catch (e) {}
 if (window.initialData && Array.isArray(window.initialData.stocks) && window.initialData.stocks.length) {
   applyData(window.initialData);
