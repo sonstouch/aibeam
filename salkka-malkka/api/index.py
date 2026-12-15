@@ -30,7 +30,10 @@ app = Flask(__name__)
 DATA_DIR = os.environ.get("DATA_DIR") or "/tmp/salkka_malkka"
 os.makedirs(DATA_DIR, exist_ok=True)
 DB_PATH = os.path.join(DATA_DIR, "stockcache.sqlite3")
-_BUNDLED_DART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dart_cache.db")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_BUNDLED_DART = os.path.join(_HERE, "dart_cache.db")
+if not os.path.exists(_BUNDLED_DART):
+    _BUNDLED_DART = os.path.join(_HERE, "api", "dart_cache.db")
 DART_DB = _BUNDLED_DART if os.path.exists(_BUNDLED_DART) else os.path.join(DATA_DIR, "dart_cache.db")
 
 CACHE_TTL = 240          # 4분
@@ -1601,7 +1604,7 @@ def health():
     return jsonify(ok=True, pool=len(POOL), time_kst=_kst_now().isoformat(timespec="seconds"))
 
 
-_PUBLIC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public")
+_PUBLIC_DIR = os.path.join(_HERE, "public") if os.path.exists(os.path.join(_HERE, "public")) else os.path.join(os.path.dirname(_HERE), "public")
 
 
 @app.get("/")
